@@ -1,0 +1,37 @@
+{
+  "name": "tamp",
+  "version": "2.6.0",
+  "description": "Low-memory, DEFLATE-inspired lossless compression library for embedded targets. Fixed RAM usage (window buffer only), no dynamic allocation, streaming compress and decompress.",
+  "keywords": [
+    "compression",
+    "decompression",
+    "lossless",
+    "deflate",
+    "lz77",
+    "embedded",
+    "low-memory"
+  ],
+  "homepage": "https://tamp.readthedocs.io",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BrianPugh/tamp.git"
+  },
+  "authors": [
+    {
+      "name": "Brian Pugh",
+      "maintainer": true
+    }
+  ],
+  "license": "Apache-2.0 OR MIT",
+  "frameworks": "*",
+  "platforms": "*",
+  "headers": ["tamp/compressor.h", "tamp/decompressor.h"],
+  "export": {
+    "include": ["tamp/_c_src/tamp/*", "LICENSE-APACHE", "LICENSE-MIT", "README.md", "library.json"]
+  },
+  "build": {
+    "srcDir": "tamp/_c_src/tamp",
+    "includeDir": "tamp/_c_src",
+    "srcFilter": ["+<*.c>", "-<compressor_find_match_desktop.c>"]
+  }
+}
