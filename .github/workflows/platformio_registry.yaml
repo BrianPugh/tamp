@@ -1,0 +1,96 @@
+name: PlatformIO Registry
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'library.json'
+      - 'tamp/_c_src/**'
+      - '.github/workflows/platformio_registry.yaml'
+  push:
+    tags:
+      - 'v*.*.*'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PlatformIO
+        run: pip install platformio
+
+      - name: Pack package
+        run: pio pkg pack -o tamp-pio.tar.gz
+
+      - name: Create smoke-test project
+        run: |
+          mkdir -p /tmp/pio-smoke/src
+          cp .github/workflows/platformio_smoke.c /tmp/pio-smoke/src/main.c
+          cat > /tmp/pio-smoke/platformio.ini <<EOF
+          [env]
+          lib_deps = file://$PWD/tamp-pio.tar.gz
+
+          [env:native]
+          platform = native
+
+          [env:pico]
+          platform = raspberrypi
+          board = pico
+          framework = arduino
+          EOF
+
+      - name: Build and run native round-trip
+        working-directory: /tmp/pio-smoke
+        run: |
+          pio run -e native
+          ./.pio/build/native/program
+
+      - name: Cross-compile for RP2040 (arduino framework)
+        working-directory: /tmp/pio-smoke
+        run: pio run -e pico
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: platformio-package
+          path: tamp-pio.tar.gz
+
+  publish:
+    runs-on: ubuntu-latest
+    needs: validate
+    if: github.event_name == 'push' && startsWith(github.event.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check library.json version matches tag
+        run: |
+          MANIFEST_VERSION=$(python3 -c "import json; print(json.load(open('library.json'))['version'])")
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$MANIFEST_VERSION" != "$TAG_VERSION" ]; then
+            echo "library.json version ($MANIFEST_VERSION) does not match tag ($TAG_VERSION)." >&2
+            echo "Bump library.json before tagging a release." >&2
+            exit 1
+          fi
+
+      - name: Set up python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PlatformIO
+        run: pip install platformio
+
+      - name: Publish to PlatformIO Registry
+        env:
+          PLATFORMIO_AUTH_TOKEN: ${{ secrets.PLATFORMIO_AUTH_TOKEN }}
+        run: pio pkg publish --owner brianpugh --no-interactive .

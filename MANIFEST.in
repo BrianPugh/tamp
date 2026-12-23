@@ -32,6 +32,7 @@ exclude .gitmodules
 exclude package.json
 exclude package-compressor.json
 exclude package-decompressor.json
+exclude library.json
 
 # Dev-workflow docs and the Makefile: useful in the repo, but a consumer
 # building/installing from the sdist never invokes them.

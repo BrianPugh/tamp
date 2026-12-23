@@ -88,6 +88,11 @@ filename = "docs/source/Installation.rst"
 search = "releases/download/v{current_version}/tamp-{current_version}-"
 replace = "releases/download/v{new_version}/tamp-{new_version}-"
 
+[[tool.bumpversion.files]]
+filename = "library.json"
+search = "\"version\": \"{current_version}\""
+replace = "\"version\": \"{new_version}\""
+
 [tool.setuptools.packages.find]
 include = ["tamp*"]
 
